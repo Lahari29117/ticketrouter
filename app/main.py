@@ -161,7 +161,7 @@ def list_tickets(
         item["needs_review"] = bool(item["needs_review"])
         results.append(item)
 
-    return {"count": len(results), "tickets": results}
+    return results
 
 
 @app.get("/api/tickets/{ticket_id}")

@@ -24,7 +24,7 @@ export default function AllTickets() {
     setError("");
     try {
       const data = await getTickets({ limit: 200 });
-      setTickets(data.tickets || []);
+      setTickets(Array.isArray(data) ? data : (data.tickets || []));
     } catch (err) {
       setError(err.response?.data?.detail || err.message || "Unable to load tickets.");
     } finally {

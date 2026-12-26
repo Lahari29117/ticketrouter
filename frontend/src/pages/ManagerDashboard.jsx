@@ -61,7 +61,7 @@ export default function ManagerDashboard() {
 
       setSummary(summaryData);
       setQueues(queueData.queues || []);
-      setTickets(ticketData.tickets || []);
+      setTickets(Array.isArray(ticketData) ? ticketData : (ticketData.tickets || []));
     } catch (err) {
       console.error("Dashboard loading error:", err);
       setError(
