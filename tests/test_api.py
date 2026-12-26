@@ -1,4 +1,3 @@
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -94,7 +93,10 @@ def test_list_tickets(client):
     response = client.get("/api/tickets")
 
     assert response.status_code == 200
-    assert len(response.json()) == 1
+    data = response.json()
+    assert data["count"] == 1
+    assert len(data["tickets"]) == 1
+
 
 def test_invalid_priority(client):
     payload = {
