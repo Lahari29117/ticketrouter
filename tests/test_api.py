@@ -92,9 +92,7 @@ def test_list_tickets(client):
     response = client.get("/api/tickets")
 
     assert response.status_code == 200
-    assert response.json()["count"] == 1
-    assert len(response.json()["tickets"]) == 1
-
+    assert len(response.json()) == 1
 
 def test_invalid_priority(client):
     payload = {
