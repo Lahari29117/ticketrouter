@@ -48,7 +48,7 @@ def fetch_production_tickets():
     tickets = response.json().get("tickets", [])
 
     if not tickets:
-        raise RuntimeError("No production tickets available.")
+        return pd.DataFrame()
 
     return pd.DataFrame([
         {
