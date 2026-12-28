@@ -54,7 +54,7 @@ def fetch_production_tickets():
         {
             "subject": t.get("subject") or "",
             "description": t.get("description") or "",
-            "queue": t.get("predicted_queue")
+            "queue": t.get("predicted_queue") or "Unknown"
         }
         for t in tickets
     ])
@@ -63,11 +63,11 @@ def fetch_production_tickets():
 def run_monitoring():
     os.makedirs(REPORT_DIR, exist_ok=True)
 
-    # Load the privacy-safe baseline artifact.
-    # This file is committed to GitHub and requires no DVC access.
+    # Load reference monitoring data.
     reference = pd.read_csv(REFERENCE_PATH)
 
     required_columns = {"text_length", "word_count", "queue"}
+
     if not required_columns.issubset(reference.columns):
         raise ValueError(
             f"Reference dataset missing columns: "
@@ -78,10 +78,37 @@ def run_monitoring():
     reference["word_count"] = reference["word_count"].astype("float64")
     reference["queue"] = reference["queue"].astype(str)
 
+    # Fetch production tickets.
     production_raw = fetch_production_tickets()
 
+    # Gracefully skip when no production data is available.
+    if production_raw.empty:
+        output = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "status": "SKIPPED",
+            "reason": "No production tickets available.",
+            "reference_records": len(reference),
+            "current_records": 0,
+            "drift_detection_performed": False
+        }
+
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+
+        json_path = f"{REPORT_DIR}/monitoring_status_{timestamp}.json"
+
+        with open(json_path, "w") as f:
+            json.dump(output, f, indent=2)
+
+        print(json.dumps(output, indent=2))
+        print("\nMonitoring skipped: waiting for production tickets.")
+        print(f"JSON report: {json_path}")
+
+        return output
+
+    # Build current monitoring features.
     current = build_monitoring_features(production_raw)
 
+    # Run Evidently drift detection.
     report = Report([DataDriftPreset()])
 
     snapshot = report.run(
@@ -124,6 +151,7 @@ def run_monitoring():
         "total_columns": len(features),
         "drifted_columns": drifted_count,
         "drift_share": drift_share,
+        "drift_detection_performed": True,
         "features": features
     }
 
